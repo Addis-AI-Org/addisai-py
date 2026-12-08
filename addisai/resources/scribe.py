@@ -9,7 +9,7 @@ import mimetypes
 import os
 import re
 import time
-from typing import Any, BinaryIO, Callable, Dict, Iterator, Optional, Union
+from typing import Any, BinaryIO, Callable, Dict, Iterator, Optional, Sequence, Union
 from urllib.parse import urlsplit
 
 from .._exceptions import AddisAIError, APIConnectionError, APIError, make_api_error
@@ -62,6 +62,29 @@ def _language(value):
         raise AddisAIError('Scribe language must be "am" (Amharic), "om" (Afaan Oromo), "ti" (Tigrinya), '
                            '"ha" (Hausa), "sid" (Sidama), "wal" (Wolaytta), "sw" (Swahili), "en" (English) or "fr" (French).')
     return {"language": value}
+
+
+def _vocabulary(terms, min_confidence):
+    """Validate ``vocabulary`` (expected words) and ``vocabulary_min_confidence``.
+
+    Returns (form fields, query parameters); both empty when no vocabulary is given, so nothing new
+    reaches the wire. Terms travel as one ``vocabulary`` form field, one term per line.
+    """
+    if terms is None:
+        if min_confidence is not None:
+            raise AddisAIError("Scribe vocabulary_min_confidence needs a vocabulary.")
+        return {}, {}
+    if isinstance(terms, str) or not all(isinstance(t, str) and t.strip() for t in terms):
+        raise AddisAIError("Scribe vocabulary must be a list of non-empty strings.")
+    terms = [" ".join(t.split()) for t in terms]
+    if not terms or len(terms) > 1000 or any(len(t) > 64 or "\n" in t for t in terms):
+        raise AddisAIError("Scribe vocabulary takes 1 to 1,000 terms of at most 64 characters each.")
+    query = {}
+    if min_confidence is not None:
+        if isinstance(min_confidence, bool) or not isinstance(min_confidence, (int, float)) or not 0.5 <= min_confidence <= 1:
+            raise AddisAIError("Scribe vocabulary_min_confidence must be between 0.5 and 1.")
+        query["vocabulary_min_confidence"] = str(min_confidence)
+    return {"vocabulary": (None, "\n".join(terms).encode("utf-8"), "text/plain; charset=utf-8")}, query
 
 
 def _speakers(value, backend):
@@ -213,7 +236,8 @@ class Scribe:
 
     def transcribe(self, *, audio: AudioInput, backend: str = "turbo", chunk: str = "1120ms",
                    request_id: Optional[str] = None, timestamps: str = "none", speakers: bool = False,
-                   language: Optional[ScribeLanguage] = None,
+                   language: Optional[ScribeLanguage] = None, vocabulary: Optional[Sequence[str]] = None,
+                   vocabulary_min_confidence: Optional[float] = None,
                    request_options: Optional[Options] = None) -> Dict[str, Any]:
         """Transcribe a file in any Scribe language (Amharic unless ``language`` says otherwise).
 
@@ -228,11 +252,18 @@ class Scribe:
         ``language`` is a ``ScribeLanguage``: ``"am"`` (Amharic), ``"om"`` (Afaan Oromo), ``"ti"`` (Tigrinya),
         ``"ha"`` (Hausa), ``"sid"`` (Sidama), ``"wal"`` (Wolaytta), ``"sw"`` (Swahili), ``"en"`` (English) or ``"fr"``
         (French); all but Amharic are turbo only. The default ``None`` sends no ``language`` parameter, which means Amharic.
+
+        ``vocabulary`` is the words the app expects (destinations, product names, answers), up to 1,000
+        terms. The transcript stays as heard; the result gains ``vocabulary``: ``matches`` (each a ``term``,
+        what was ``heard`` and a ``confidence`` from 0 to 1) and ``text``, the transcript with those words
+        written as the terms. Matching is by sound, so ``"ካዛንችስ"`` finds ``"ካዛንቺስ"``. Only matches at
+        ``vocabulary_min_confidence`` or above are returned (0.5 to 1; the API's default is 0.7). It costs nothing extra.
         """
         params = {**_params(backend, chunk, request_id), **_timestamps(timestamps), **_speakers(speakers, backend),
                   **_language(language)}
+        fields, vocabulary_query = _vocabulary(vocabulary, vocabulary_min_confidence)
         data = unwrap_data(self._transport.request("POST", PATH + "/transcribe",
-                           query={**params, "stream": "false"}, files=_files(audio), timeout_floor=600,
+                           query={**params, **vocabulary_query, "stream": "false"}, files={**_files(audio), **fields}, timeout_floor=600,
                            options={**(request_options or {}), "max_retries": 0}))
         return _completion(self._settled(data, request_options))
 
