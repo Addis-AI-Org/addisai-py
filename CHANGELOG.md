@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.16.0 (unreleased)
+
+- **Scribe finds the words you expect:** pass `vocabulary=[...]` (up to 1,000 terms, such as destinations or
+  product names) to `scribe.transcribe`. The transcript stays as heard; the result gains `vocabulary` with
+  `matches` (each `term`, what was `heard` and a `confidence` from 0 to 1) and `text`, the transcript with those
+  words written as the terms. Matching is by sound, so `"ካዛንችስ"` finds `"ካዛንቺስ"`.
+  `vocabulary_min_confidence` (0.5 to 1; the API's default is 0.7) leaves weaker matches out. No extra charge.
+  Needs the API release of 2026-12-08.
+
 ## 0.15.0 (2026-11-27)
 
 - **Scribe transcribes English:** pass `language="en"` to `scribe.transcribe`, `scribe.stream`,

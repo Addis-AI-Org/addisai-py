@@ -166,3 +166,44 @@ def test_live_limit_comes_from_the_session():
     connection.send_audio(b"\0\0" * 16000)
     with pytest.raises(AddisAIError, match="2 seconds total"):
         connection.send_audio(b"\0\0")
+
+
+def test_a_vocabulary_travels_as_one_form_field_and_its_matches_come_back():
+    seen = {}
+    def handler(request):
+        seen["query"] = dict(request.url.params)
+        seen["body"] = request.content
+        return httpx.Response(200, json={"data": {**RAW, "text": "ወደ ካዛንችስ", "vocabulary": {
+            "matches": [{"term": "ካዛንቺስ", "heard": "ካዛንችስ", "confidence": 0.93}], "text": "ወደ ካዛንቺስ"}}})
+    result = client(handler).scribe.transcribe(audio=b"audio", request_id="stable",
+                                               vocabulary=["ቦሌ", " ካዛንቺስ ", "ሽሮ  ሜዳ"], vocabulary_min_confidence=0.8)
+    assert result["vocabulary"]["text"] == "ወደ ካዛንቺስ"
+    assert seen["query"]["vocabulary_min_confidence"] == "0.8"
+    assert b'name="audio"' in seen["body"]
+    assert b'name="vocabulary"' in seen["body"]
+    assert "ቦሌ\nካዛንቺስ\nሽሮ ሜዳ".encode() in seen["body"]
+
+
+def test_no_vocabulary_sends_nothing_new():
+    seen = {}
+    def handler(request):
+        seen["query"] = dict(request.url.params); seen["body"] = request.content
+        return httpx.Response(200, json={"data": RAW})
+    client(handler).scribe.transcribe(audio=b"audio", request_id="stable")
+    assert "vocabulary_min_confidence" not in seen["query"]
+    assert b'name="vocabulary"' not in seen["body"]
+
+
+@pytest.mark.parametrize("kwargs", [
+    {"vocabulary": "ቦሌ"},                                     # a string, not a list
+    {"vocabulary": []},
+    {"vocabulary": ["ቦሌ", ""]},
+    {"vocabulary": ["x" * 65]},
+    {"vocabulary": ["ቦሌ"], "vocabulary_min_confidence": 0.2},
+    {"vocabulary_min_confidence": 0.8},                       # a confidence without a vocabulary
+])
+def test_a_bad_vocabulary_is_refused_before_any_request(kwargs):
+    def handler(request):
+        raise AssertionError("no request should be sent")
+    with pytest.raises(AddisAIError):
+        client(handler).scribe.transcribe(audio=b"audio", request_id="stable", **kwargs)
