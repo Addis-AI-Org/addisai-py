@@ -21,6 +21,7 @@ from .resources.scribe import ScribeConnection, ScribeJobs, ScribeTranscriptStre
 from ._version import __version__
 from .resources import ADDIS_CHAT_MODEL
 from .resources.batches import to_batch_jsonl
+from .resources.voice import VOICE_MODELS
 from .resources.realtime import RealtimeConnection, connect_realtime, decode_realtime_audio
 from ._exceptions import (
     AddisAIError,
@@ -45,6 +46,7 @@ __all__ = [
     "AddisAI",
     "VoiceClip",
     "VoiceLanguage",
+    "VOICE_MODELS",
     "RealtimeLanguage",
     "LegacyLanguage",
     "VOICE_LANGUAGES",

@@ -103,6 +103,27 @@ for clip in addis.voice.clips.list(language="am"):  # auto-paginates
 addis.voice.clips.delete("clip_123")
 ```
 
+### Models
+
+| `model` | Name | Languages | Price |
+| --- | --- | --- | --- |
+| `addis-voice-2` (default) | Addis Voices 2 | All seven voice languages | 5 ETB per audio minute |
+| `addis-voice-2.5-turbo` | Addis Voice 2.5 Turbo | Amharic (`am`), 18 voices | 6 ETB per audio minute |
+
+```python
+clip = addis.voice.generate(voice_id="am-hamen", text="ሰላም ለዓለም።", language="am", model="addis-voice-2.5-turbo")
+clip.model  # "addis-voice-2.5-turbo", or "addis-voice-2" if that model served it
+
+addis.voices.list(model="addis-voice-2.5-turbo")
+addis.voice.estimate(voice_id="am-hamen", text="ሰላም", language="am", model="addis-voice-2.5-turbo")
+```
+
+- Without `model`, requests use `addis-voice-2`, unchanged.
+- An unknown model, or a language or voice the model does not support, answers `422 INVALID_REQUEST`.
+- If turbo is briefly unavailable, `addis-voice-2` serves the request at the standard price; `clip.model` says
+  which model ran.
+- Streaming and real time use `addis-voice-2`.
+
 ### Real-time voice
 
 ```python

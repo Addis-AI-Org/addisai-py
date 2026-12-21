@@ -13,6 +13,19 @@ from .._transport import Options, Transport, unwrap_data
 
 _VOICE_TIMEOUT_FLOOR = 95.0  # seconds
 
+#: Text-to-speech model IDs this SDK release knows about, default first. ``model`` is a plain string, so new IDs work
+#: without an SDK release; the API is the source of truth and answers ``422 INVALID_REQUEST`` for an unknown model or a
+#: language or voice the model does not support.
+#:
+#: - ``"addis-voice-2"``: Addis Voices 2, the default when ``model`` is omitted.
+#: - ``"addis-voice-2.5-turbo"``: Addis Voice 2.5 Turbo, lower latency, Amharic only (``language="am"``) with the voices
+#:   ``voices.list(model="addis-voice-2.5-turbo")`` returns, at 6 ETB per audio minute.
+VOICE_MODELS = ("addis-voice-2", "addis-voice-2.5-turbo")
+
+
+def _model_field(model: Optional[str]) -> Dict[str, str]:
+    return {} if model is None else {"model": model}
+
 
 class Voice:
     def __init__(self, transport: Transport) -> None:
@@ -28,9 +41,13 @@ class Voice:
         output_format: str = "mp3_44100",
         voice_settings: Optional[Dict[str, float]] = None,
         client_request_id: Optional[str] = None,
+        model: Optional[str] = None,
         request_options: Optional[Options] = None,
     ) -> VoiceClip:
-        """Synthesize speech and return the generated clip."""
+        """Synthesize speech and return the generated clip.
+
+        ``model``: ``"addis-voice-2"`` (the default when omitted) or ``"addis-voice-2.5-turbo"`` (Amharic only); see
+        :data:`VOICE_MODELS`. Sent only when set. ``clip.model`` is the model actually used."""
         validate_voice_language(language)
         validate_voice_id(voice_id, language)
         crid = client_request_id or ulid()
@@ -42,6 +59,7 @@ class Voice:
             "voice_settings": voice_settings,
             "stream": False,
             "client_request_id": crid,
+            **_model_field(model),
         }
         data = unwrap_data(
             self._transport.request(
@@ -77,11 +95,14 @@ class Voice:
         text: str,
         language: VoiceLanguage,
         output_format: str = "mp3_44100",
+        model: Optional[str] = None,
         request_options: Optional[Options] = None,
     ) -> Dict[str, Any]:
+        """Pre-flight cost estimate; with ``model`` set it uses that model's price."""
         validate_voice_language(language)
         validate_voice_id(voice_id, language)
-        body = {"text": text, "language": language, "voice_id": voice_id, "output_format": output_format}
+        body = {"text": text, "language": language, "voice_id": voice_id, "output_format": output_format,
+                **_model_field(model)}
         return unwrap_data(
             self._transport.request("POST", "/api/v1/voice/estimate", json=body, options=request_options)
         )

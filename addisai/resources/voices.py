@@ -18,8 +18,10 @@ class Voices:
         gender: Optional[str] = None,
         search: Optional[str] = None,
         include_unavailable: Optional[bool] = None,
+        model: Optional[str] = None,
         request_options: Optional[Options] = None,
     ) -> List[Dict[str, Any]]:
+        """List the voice catalog; ``model="addis-voice-2.5-turbo"`` lists only the voices that model supports."""
         if language is not None:
             validate_voice_language(language)
         query = {
@@ -27,6 +29,7 @@ class Voices:
             "gender": gender,
             "search": search,
             "include_unavailable": include_unavailable,
+            "model": model,
         }
         voices = unwrap_data(
             self._transport.request("GET", "/api/v1/voice/voices", query=query, options=request_options)
