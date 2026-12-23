@@ -1,7 +1,7 @@
 import json
 import httpx
 import pytest
-from addisai import AddisAI, AddisAIError, connect_scribe
+from addisai import AddisAI, AddisAIError, connect_scribe, to_srt
 
 RAW = {"text": "ሰላም😀", "request_id": "stable", "seconds": 1, "compute_ms": 5, "backend": "standard", "chunk": "1120ms", "mode": "offline", "model": "addis-scribe-streaming", "usage": {"record_id": "ledger", "characters": 6, "price_per_1000_characters": 3.5, "credits_used": .021, "credits_remaining": 9.979, "currency": "ETB", "settled": True}}
 TICKET = {"token": "ephemeral", "request_id": "stable", "websocket_url": "wss://api.addisassistant.com/api/v1/scribe/stream", "backend": "standard", "chunk": "320ms", "max_audio_seconds": 180}
@@ -166,3 +166,37 @@ def test_live_limit_comes_from_the_session():
     connection.send_audio(b"\0\0" * 16000)
     with pytest.raises(AddisAIError, match="2 seconds total"):
         connection.send_audio(b"\0\0")
+
+def said(text, start, speaker): return {"text": text, "start": start, "end": start + 0.5, "speaker": speaker}
+
+def test_live_speakers_are_sent_only_when_set_and_only_on_turbo():
+    bodies = []
+    def handler(request):
+        bodies.append(json.loads(request.content))
+        return httpx.Response(201, json={"data": TICKET})
+    addis = client(handler)
+    addis.scribe.create_session(request_id="stable", language="fr", speakers=True)
+    addis.scribe.create_session(request_id="stable")
+    assert bodies == [{"backend": "turbo", "chunk": "320ms", "request_id": "stable", "language": "fr", "speakers": True},
+                      {"backend": "turbo", "chunk": "320ms", "request_id": "stable"}]
+    with pytest.raises(AddisAIError, match="turbo"): addis.scribe.create_session(backend="standard", speakers=True)
+    with pytest.raises(AddisAIError, match="True or False"): addis.scribe.create_session(speakers="yes")
+    assert len(bodies) == 2
+
+def test_live_segments_carry_speakers_and_the_completion_makes_captions():
+    words = [said("ሰላም", 0.3, 1), said("እንዴት", 1.6, 2)]
+    segment = {"type": "transcript.segment", "request_id": "stable", "words": words, "segments": words, "speakers": 2, "uncommitted": ""}
+    socket = Socket()
+    socket.events += [{"type": "transcript.partial", "text": "ሰላም እንዴት", "uncommitted": "እንዴት", "request_id": "stable"}, segment,
+                      {"type": "transcript.completed", "data": {**RAW, "words": words, "segments": words, "speakers": 2}}]
+    addis = client(lambda request: httpx.Response(201, json={"data": TICKET}))
+    with addis.scribe.connect(speakers=True, websocket_factory=lambda url, **opts: socket) as live:
+        events = list(live)
+        assert [e["type"] for e in events] == ["session.created", "transcript.partial", "transcript.segment", "transcript.completed"]
+        assert events[2] == segment
+        assert "Speaker 2: እንዴት" in to_srt(live.completion)
+
+def test_malformed_live_segment_is_rejected():
+    socket = Socket(); socket.events.append({"type": "transcript.segment", "words": "no"})
+    with connect_scribe(TICKET, websocket_factory=lambda url, **opts: socket) as live:
+        with pytest.raises(AddisAIError, match="Invalid Scribe event"): list(live)
