@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.17.0
+
+- **Live speaker labels:** pass `speakers=True` to `scribe.connect` or `scribe.create_session` to label who is talking
+  as the audio arrives, in every Scribe language. The session sends `transcript.segment` events with the new labelled
+  `words` and `segments`, `transcript.partial` gains `uncommitted` (the text not yet labelled), and the completion
+  carries `words`, `segments` and `speakers`, so `to_srt` and `to_vtt` work on it. Turbo only, at no extra charge.
+  Without `speakers` nothing changes.
+- Speaker labels also work in Swahili and French.
+
 ## 0.16.0 (2026-12-23)
 
 - **Addis Voice 2.5 Turbo:** pass `model="addis-voice-2.5-turbo"` to `voice.generate` and `voice.estimate` for lower

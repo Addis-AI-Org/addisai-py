@@ -390,7 +390,7 @@ with open("speech.vtt", "w", encoding="utf-8") as f:
 ```
 
 Timestamps are available for completed uploads only: `stream()` rejects
-`timestamps="word"` locally, and live sessions do not return timestamps.
+`timestamps="word"` locally, and live sessions return them only with `speakers=True`.
 `to_srt()`/`to_vtt()` raise `AddisAIError` if the result has no `segments`; they also
 work on the dict returned by `recover()` when the original request used timestamps.
 
@@ -423,7 +423,7 @@ with open("interview.srt", "w", encoding="utf-8") as f:
 Good to know:
 
 - Speaker labels need `backend="turbo"`; other backends fail locally before any
-  request. `stream()` and live sessions do not support them.
+  request. `stream()` does not support them; live sessions do, see [below](#live-speaker-labels).
 - On simulated Amharic conversations, 97.8% of words got the right speaker.
 - Labels work best with 2 to 4 people and get less accurate when people talk over
   each other.
@@ -489,6 +489,24 @@ Only final transcript UTF-16 character units are billed; partials have no separa
 charge. Paid requests/ticket creation are not automatically retried. Disconnecting
 or closing a stream can still bill accepted audio. Recover settled results for 24
 hours; pending settlement remains recoverable. New audio/settings need a new ID.
+
+#### Live speaker labels
+
+Pass `speakers=True` to `connect` or `create_session` to label who is talking while the audio arrives (turbo only, at no
+extra charge). After each pause the session sends a `transcript.segment` event with the new labelled lines:
+
+```python
+with addis.scribe.connect(speakers=True, request_id=ulid()) as live:
+    # send audio as above, then:
+    for event in live:
+        if event["type"] == "transcript.segment":
+            for line in event["segments"]:
+                print(f"Speaker {line['speaker'] or '?'}: {line['text']}")
+            # event["uncommitted"] is the text not yet labelled
+    captions = to_srt(live.completion)  # words, segments and speakers, as for a file
+```
+
+Labels already sent never change. They work best with two people; for a group, upload the recording instead.
 
 See the [Scribe guide](https://docs.addisassistant.com/docs/capabilities/speech-to-text)
 for complete live PCM, recovery and billing examples.

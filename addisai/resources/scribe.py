@@ -92,6 +92,8 @@ def _event(value):
         _completion(value.get("data"))
     elif kind == "transcript.partial" and isinstance(value.get("text"), str):
         pass
+    elif kind == "transcript.segment" and isinstance(value.get("words"), list) and isinstance(value.get("segments"), list):
+        pass
     elif kind == "session.created" and value.get("sample_rate") == 16000 and value.get("format") == "pcm_s16le":
         pass
     else:
@@ -321,7 +323,7 @@ class Scribe:
         (French); all but Amharic are turbo only. The default ``None`` sends no ``language`` parameter, which means Amharic.
         """
         if speakers is True:
-            raise AddisAIError('Scribe speaker labels are available only for completed uploads; '
+            raise AddisAIError('Scribe speaker labels are available only for completed uploads and live sessions; '
                                'use transcribe(backend="turbo", speakers=True) instead of stream().')
         _speakers(speakers, "turbo")
         if _timestamps(timestamps).get("timestamps") == "word":
@@ -334,24 +336,28 @@ class Scribe:
         return ScribeTranscriptStream(context, params["request_id"])
 
     def create_session(self, *, backend: str = "turbo", chunk: str = "320ms", request_id: Optional[str] = None,
-                       language: Optional[ScribeLanguage] = None,
+                       language: Optional[ScribeLanguage] = None, speakers: bool = False,
                        request_options: Optional[Options] = None) -> Dict[str, Any]:
         """Create a one-use ticket on your server, with no automatic issuance retries.
 
         ``language`` is a ``ScribeLanguage``: ``"am"`` (Amharic), ``"om"`` (Afaan Oromo), ``"ti"`` (Tigrinya),
         ``"ha"`` (Hausa), ``"sid"`` (Sidama), ``"wal"`` (Wolaytta), ``"sw"`` (Swahili), ``"en"`` (English) or ``"fr"``
         (French); all but Amharic are turbo only. It is sent in the JSON body; the default ``None`` leaves it out, which means Amharic.
+        ``speakers=True`` (turbo only) labels who is talking as the audio arrives: the session sends ``transcript.segment``
+        events after each pause, and the completion carries ``words``, ``segments`` and ``speakers``.
         """
         body = {**_params(backend, chunk, request_id), **_language(language)}
+        if _speakers(speakers, backend):
+            body["speakers"] = True
         return unwrap_data(self._transport.request("POST", PATH + "/sessions", json=body,
                           options={**(request_options or {}), "max_retries": 0}))
 
     def connect(self, *, backend: str = "turbo", chunk: str = "320ms", request_id: Optional[str] = None,
-                language: Optional[ScribeLanguage] = None,
+                language: Optional[ScribeLanguage] = None, speakers: bool = False,
                 request_options: Optional[Options] = None, websocket_factory=None) -> "ScribeConnection":
-        """Create a ticket (see ``create_session``, including ``language``) and open its socket."""
+        """Create a ticket (see ``create_session``, including ``language`` and ``speakers``) and open its socket."""
         session = self.create_session(backend=backend, chunk=chunk, request_id=request_id, language=language,
-                                      request_options=request_options)
+                                      speakers=speakers, request_options=request_options)
         return connect_scribe(session, websocket_factory=websocket_factory)
 
 
