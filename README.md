@@ -506,7 +506,8 @@ with addis.scribe.connect(speakers=True, request_id=ulid()) as live:
     captions = to_srt(live.completion)  # words, segments and speakers, as for a file
 ```
 
-Labels already sent never change. They work best with two people; for a group, upload the recording instead.
+Words and labels already sent never change; the completion may join short lines into longer ones. Labels work best
+with two people; for a group, upload the recording instead.
 
 See the [Scribe guide](https://docs.addisassistant.com/docs/capabilities/speech-to-text)
 for complete live PCM, recovery and billing examples.
