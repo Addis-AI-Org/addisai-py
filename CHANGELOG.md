@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.16.0 (2026-12-23)
+
+- **Addis Voice 2.5 Turbo:** pass `model="addis-voice-2.5-turbo"` to `voice.generate` and `voice.estimate` for lower
+  latency in Amharic. Turbo takes `language="am"` with 18 voices: `am-hamen`, `am-simon`, `am-yohanes-calm`,
+  `am-tesfa`, `am-muaz`, `am-roba`, `am-nejat`, `am-loza`, `am-nahom`, `am-amanuel`, `am-kaleb`, `am-dawit`,
+  `am-meron`, `am-makda`, `am-feven`, `am-melat`, `am-dibora` and `am-sara`, at 6 ETB per audio minute.
+  `voices.list(model="addis-voice-2.5-turbo")` lists them. If turbo is briefly unavailable, `addis-voice-2` serves
+  the request at the standard price, and `clip.model` says which model ran.
+- `model` defaults to `"addis-voice-2"` (Addis Voices 2). Without `model` nothing reaches the wire and nothing
+  changes. `model` is a plain string, so new model IDs work without an SDK release; the API answers
+  `422 INVALID_REQUEST` for an unknown model or a language or voice the model does not support. New export
+  `VOICE_MODELS`; `VoiceClip` gains `model`.
+- `voice.stream` and real time stay on `addis-voice-2`.
+
 ## 0.15.0 (2026-11-27)
 
 - **Scribe transcribes English:** pass `language="en"` to `scribe.transcribe`, `scribe.stream`,

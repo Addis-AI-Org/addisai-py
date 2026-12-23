@@ -29,6 +29,9 @@ class VoiceClip:
     usage: Optional[Dict[str, Any]] = None
     meta: Optional[Dict[str, Any]] = None
     client_request_id: Optional[str] = None
+    #: Model that generated this clip, e.g. ``"addis-voice-2"`` or ``"addis-voice-2.5-turbo"``. A turbo request served
+    #: by ``"addis-voice-2"`` (turbo briefly unavailable) says ``"addis-voice-2"`` and is billed at the standard price.
+    model: Optional[str] = None
     _http: Optional[httpx.Client] = field(default=None, repr=False, compare=False)
 
     def content(self) -> bytes:
@@ -86,5 +89,6 @@ def map_clip(raw: Dict[str, Any], http: Optional[httpx.Client], client_request_i
         if isinstance(meta, dict)
         else None,
         client_request_id=client_request_id,
+        model=raw.get("model") if isinstance(raw.get("model"), str) else None,
         _http=http,
     )
