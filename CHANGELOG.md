@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.16.0 (unreleased)
+## 0.16.0 (2026-12-23)
 
 - **Addis Voice 2.5 Turbo:** pass `model="addis-voice-2.5-turbo"` to `voice.generate` and `voice.estimate` for lower
   latency in Amharic. Turbo takes `language="am"` with 18 voices: `am-hamen`, `am-simon`, `am-yohanes-calm`,
