@@ -1,10 +1,12 @@
 """Contract tests against the live public API with a real key. They spend a little credit (about 35 short
-generations, 14 short transcriptions, 7 HTTP streams and 7 real-time turns), so they run only when ``ADDIS_CONTRACT_API_KEY`` is set: by hand, or
+generations, 16 short transcriptions, 7 HTTP streams and 7 real-time turns), so they run only when ``ADDIS_CONTRACT_API_KEY`` is set: by hand, or
 from the manual ``contract`` workflow. Never point them at a load test."""
 import io
+import json
 import os
 import wave
 
+import httpx
 import pytest
 
 from addisai import DEFAULT_VOICES, REALTIME_LANGUAGES, VOICE_LANGUAGES, VOICES, AddisAI, ulid
@@ -81,6 +83,70 @@ def test_live_session_transcribes_each_language(addis, speech, language):
         for _ in live:
             pass
         assert live.completion["text"].strip(), f"{language}: empty live transcript"
+
+
+@pytest.fixture(scope="module")
+def swahili_talk(addis):
+    """Two Swahili voices taking turns, as 16 kHz PCM."""
+    voices = [addis.voice.generate(voice_id=voice_id, text=TEXT["sw"], language="sw", output_format="pcm_16000")
+              for voice_id in ("sw-rashid", "sw-neema")]
+    turns = []
+    for clip in voices:
+        with wave.open(io.BytesIO(clip.content())) as wav:
+            turns.append(wav.readframes(wav.getnframes()))
+    pause = bytes(2 * 16000)  # one second of quiet
+    return pause.join(turns * 2)
+
+
+def wav_file(pcm):
+    out = io.BytesIO()
+    with wave.open(out, "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(16000)
+        wav.writeframes(pcm)
+    return out.getvalue()
+
+
+def check_two_speakers(result):
+    labels = [segment.get("speaker") for segment in result["segments"]]
+    print("speakers:", result["speakers"], "segment labels:", labels)
+    assert result["speakers"] == 2
+    assert {label for label in labels if label is not None} == {1, 2}
+
+
+def live_with_speakers(pcm, language):
+    """A labelled live session over the documented HTTP and WebSocket calls: the SDK has no live ``speakers`` option."""
+    from websocket import create_connection  # the realtime extra
+
+    base = (os.environ.get("ADDIS_BASE_URL") or "https://api.addisassistant.com").rstrip("/")
+    response = httpx.post(base + "/api/v1/scribe/sessions", headers={"x-api-key": KEY}, timeout=30, json={
+        "backend": "turbo", "chunk": "320ms", "request_id": ulid(), "language": language, "speakers": True})
+    response.raise_for_status()
+    ticket = response.json()["data"]
+    socket = create_connection(ticket["websocket_url"], timeout=60)
+    try:
+        socket.send(json.dumps({"type": "session.authenticate", "token": ticket["token"]}))
+        assert json.loads(socket.recv())["type"] == "session.created"
+        for start in range(0, len(pcm), 10240):  # 320 ms frames
+            socket.send_binary(pcm[start:start + 10240])
+        socket.send(json.dumps({"type": "audio.finish"}))
+        while True:
+            event = json.loads(socket.recv())
+            assert event["type"] != "error", event
+            if event["type"] == "transcript.completed":
+                return event["data"]
+    finally:
+        socket.close()
+
+
+def test_speaker_labels_swahili_upload(addis, swahili_talk):
+    check_two_speakers(addis.scribe.transcribe(audio=("talk.wav", wav_file(swahili_talk), "audio/wav"), language="sw",
+                                               speakers=True, request_id=ulid()))
+
+
+def test_speaker_labels_swahili_live(swahili_talk):
+    check_two_speakers(live_with_speakers(swahili_talk, "sw"))
 
 
 @pytest.mark.parametrize("language", REALTIME_LANGUAGES)
