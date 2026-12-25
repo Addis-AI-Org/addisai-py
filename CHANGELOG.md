@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.18.0 (2026-12-25)
+
+- **Addis Voice 2.5 Turbo speaks Afaan Oromo and Tigrinya:** pass `model="addis-voice-2.5-turbo"` with `language="om"`
+  or `language="ti"` to `voice.generate` and `voice.estimate`, at the same 6 ETB per audio minute as Amharic. Afaan
+  Oromo has 9 voices: `om-hawi`, `om-leensaa`, `om-ebba`, `om-bikila`, `om-diriba`, `om-chala`, `om-ayyaantuu`,
+  `om-leta` and `om-obse`. Tigrinya has 17: `ti-yonas`, `ti-luwam`, `ti-tesfay`, `ti-haile`, `ti-mebrahtu`,
+  `ti-goitom`, `ti-yemane`, `ti-teklay`, `ti-haben`, `ti-rahel`, `ti-berhane`, `ti-danait`, `ti-filimon`, `ti-senait`,
+  `ti-abraha`, `ti-gebrehiwot` and `ti-hagos`. `voices.list(model="addis-voice-2.5-turbo", language="om")` lists the
+  Afaan Oromo ones.
+- `voices.list` with `model="addis-voice-2.5-turbo"` and no `language` now returns the turbo voices of all three
+  languages. Pass a `language` to get one.
+- No code change is needed: 0.16.0 and later already work with the new languages. Streaming and real time stay on
+  `addis-voice-2`.
+
 ## 0.17.0
 
 - **Live speaker labels:** pass `speakers=True` to `scribe.connect` or `scribe.create_session` to label who is talking
