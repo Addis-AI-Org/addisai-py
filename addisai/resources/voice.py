@@ -18,7 +18,8 @@ _VOICE_TIMEOUT_FLOOR = 95.0  # seconds
 #: language or voice the model does not support.
 #:
 #: - ``"addis-voice-2"``: Addis Voices 2, the default when ``model`` is omitted.
-#: - ``"addis-voice-2.5-turbo"``: Addis Voice 2.5 Turbo, lower latency, Amharic only (``language="am"``) with the voices
+#: - ``"addis-voice-2.5-turbo"``: Addis Voice 2.5 Turbo, lower latency, in Amharic, Afaan Oromo and Tigrinya
+#:   (``language="am"``, ``"om"`` or ``"ti"``) with the voices
 #:   ``voices.list(model="addis-voice-2.5-turbo")`` returns, at 6 ETB per audio minute.
 VOICE_MODELS = ("addis-voice-2", "addis-voice-2.5-turbo")
 
@@ -46,8 +47,9 @@ class Voice:
     ) -> VoiceClip:
         """Synthesize speech and return the generated clip.
 
-        ``model``: ``"addis-voice-2"`` (the default when omitted) or ``"addis-voice-2.5-turbo"`` (Amharic only); see
-        :data:`VOICE_MODELS`. Sent only when set. ``clip.model`` is the model actually used."""
+        ``model``: ``"addis-voice-2"`` (the default when omitted) or ``"addis-voice-2.5-turbo"`` (Amharic,
+        Afaan Oromo and Tigrinya); see :data:`VOICE_MODELS`. Sent only when set. ``clip.model`` is the model actually
+        used."""
         validate_voice_language(language)
         validate_voice_id(voice_id, language)
         crid = client_request_id or ulid()
