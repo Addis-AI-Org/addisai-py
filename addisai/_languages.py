@@ -49,8 +49,8 @@ SttLanguage = Literal["am", "om", "ti", "en", "ha", "sw"]
 #: turbo backend only. Speaker labels work in every language.
 ScribeLanguage = Literal["am", "om", "ti", "ha", "sid", "wal", "sw", "en", "fr"]
 
-#: Languages supported for translation.
-TranslateLanguage = Literal["am", "om", "ti", "en"]
+#: Languages supported for translation, in every direction.
+TranslateLanguage = Literal["am", "om", "ti", "sw", "ha", "sid", "wal", "en"]
 
 _NAMES = {"am": "am (Amharic)", "om": "om (Afaan Oromo)", "ti": "ti (Tigrinya)", "sw": "sw (Swahili)",
           "ha": "ha (Hausa)", "sid": "sid (Sidama)", "wal": "wal (Wolaytta)"}

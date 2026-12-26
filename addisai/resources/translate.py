@@ -19,7 +19,7 @@ class Translate:
         target: TranslateLanguage,
         request_options: Optional[Options] = None,
     ) -> Dict[str, Any]:
-        """Translate text between am|om|ti|en. `source` must differ from `target`."""
+        """Translate text between am|om|ti|sw|ha|sid|wal|en, in any direction. `source` must differ from `target`."""
         body = {"text": text, "source_language": source, "target_language": target}
         data = unwrap_data(
             self._transport.request("POST", "/api/v1/translate", json=body, options=request_options)

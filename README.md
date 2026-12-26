@@ -74,7 +74,7 @@ for language, text in samples.items():
     addis.voice.generate(voice_id=DEFAULT_VOICES[language], text=text, language=language).to_file(f"{language}.mp3")
 ```
 
-Chat and translation take `am`, `om` and `ti` (see below); Scribe takes all seven.
+Chat takes `am`, `om` and `ti`. Translation takes all seven plus English (see below), and Scribe takes all seven.
 
 ## Voice (text‑to‑speech)
 
@@ -519,11 +519,11 @@ with open("call.wav", "rb") as f:
     t = addis.speech.transcribe(audio=f, language="am")  # am|om|ti|en|ha|sw
 print(t["text"])
 
-out = addis.translate.create(text="Hello", source="en", target="am")  # am|om|ti|en
+out = addis.translate.create(text="Hello", source="en", target="am")  # am|om|ti|sw|ha|sid|wal|en
 print(out["text"])
 ```
 
-Tigrinya translates to and from Amharic, Afaan Oromo and English.
+Translation works in every direction between those eight, so Hausa translates straight to Tigrinya, for example.
 Speech recognition uses `/api/v2/stt`; confidence may be `None` (always for Tigrinya).
 
 ## Legacy audio (deprecated)

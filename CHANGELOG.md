@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.19.0
+
+- **Translation in all seven languages plus English:** `TranslateLanguage` gains Swahili (`sw`), Hausa (`ha`), Sidama
+  (`sid`) and Wolaytta (`wal`) next to `am`, `om`, `ti` and `en`, in every direction:
+  `translate.create(text=..., source="ha", target="ti")` goes straight from Hausa to Tigrinya.
+- The API already accepted these languages, and so did earlier versions at run time; only the types and the docs
+  changed. Type checkers no longer report an error on the new codes.
+
 ## 0.18.0 (2026-12-25)
 
 - **Addis Voice 2.5 Turbo speaks Afaan Oromo and Tigrinya:** pass `model="addis-voice-2.5-turbo"` with `language="om"`
