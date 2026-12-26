@@ -1,7 +1,8 @@
 name: contract
 
-# Live contract tests: every launch voice synthesizes, every Scribe language transcribes (upload and live), and the
-# catalog matches the SDK. Manual only: it spends a little credit from the key in ADDIS_CONTRACT_API_KEY.
+# Live contract tests: every launch voice synthesizes, every Scribe language transcribes (upload and live), every
+# translation direction answers, and the catalog matches the SDK. Manual only: it spends a little credit from the key
+# in ADDIS_CONTRACT_API_KEY. -rP prints the translations, so a speaker can read them.
 on:
   workflow_dispatch:
     inputs:
@@ -24,7 +25,7 @@ jobs:
         run: test -n "$ADDIS_CONTRACT_API_KEY" || { echo "::error::Set the ADDIS_CONTRACT_API_KEY secret first."; exit 1; }
         env:
           ADDIS_CONTRACT_API_KEY: ${{ secrets.ADDIS_CONTRACT_API_KEY }}
-      - run: pytest -v tests/contract ${FILTER:+-k "$FILTER"}
+      - run: pytest -v -rP tests/contract ${FILTER:+-k "$FILTER"}
         env:
           FILTER: ${{ inputs.filter }}
           ADDIS_CONTRACT_API_KEY: ${{ secrets.ADDIS_CONTRACT_API_KEY }}

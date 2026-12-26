@@ -1,13 +1,16 @@
 """Contract tests against the live public API with a real key. They spend a little credit (about 35 short
-generations, 16 short transcriptions, 7 HTTP streams and 7 real-time turns), so they run only when ``ADDIS_CONTRACT_API_KEY`` is set: by hand, or
+generations, 16 short transcriptions, 7 HTTP streams, 7 real-time turns and 56 one-sentence translations), so they run only when ``ADDIS_CONTRACT_API_KEY`` is set: by hand, or
 from the manual ``contract`` workflow. Never point them at a load test."""
 import io
 import os
+import typing
 import wave
+from concurrent.futures import ThreadPoolExecutor
+from itertools import permutations
 
 import pytest
 
-from addisai import DEFAULT_VOICES, REALTIME_LANGUAGES, VOICE_LANGUAGES, VOICES, AddisAI, ulid
+from addisai import DEFAULT_VOICES, REALTIME_LANGUAGES, VOICE_LANGUAGES, VOICES, AddisAI, TranslateLanguage, ulid
 
 KEY = os.environ.get("ADDIS_CONTRACT_API_KEY")
 pytestmark = pytest.mark.skipif(not KEY, reason="set ADDIS_CONTRACT_API_KEY to run live contract tests")
@@ -140,3 +143,47 @@ def test_realtime_sessions_speak(addis, language):
         audio = b"".join(voice.speak(TEXT[language], ulid()))
         assert len(audio) > 4000, f"{language}: realtime returned {len(audio)} bytes"
         assert voice.last_completion is not None
+
+
+TRANSLATE_LANGUAGES = typing.get_args(TranslateLanguage)
+SENTENCE = "The health center opens tomorrow morning at eight. Please bring your child."
+
+
+@pytest.fixture(scope="module")
+def translations(addis):
+    """SENTENCE from English into each language, then from each of those into every other: {(source, target): result}.
+    A failed call is kept as its exception, so one bad pair does not hide the rest."""
+    def translate(job):
+        source, target, text = job
+        try:
+            return addis.translate.create(text=text, source=source, target=target)
+        except Exception as error:  # noqa: BLE001
+            return error
+
+    def run(jobs):
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            return dict(zip([job[:2] for job in jobs], pool.map(translate, jobs)))
+
+    done = run([("en", target, SENTENCE) for target in TRANSLATE_LANGUAGES if target != "en"])
+    texts = {target: out["text"] for (_, target), out in done.items() if not isinstance(out, Exception)}
+    done.update(run([(source, target, texts[source]) for source, target in permutations(TRANSLATE_LANGUAGES, 2)
+                     if source in texts]))
+    return done
+
+
+@pytest.mark.parametrize("source,target", list(permutations(TRANSLATE_LANGUAGES, 2)))
+def test_translates_every_direction(translations, source, target):
+    """Checks that an answer comes back in the right script and is not a copy. It cannot judge the wording."""
+    out = translations.get((source, target))
+    assert out is not None, f"no {source} text to start from: en -> {source} failed"
+    if isinstance(out, Exception):
+        raise out
+    print(f"{source} -> {target} [{out['quality']}]: {out['text']}")
+    assert (out["source_language"], out["target_language"]) == (source, target)
+    letters = [char for char in out["text"] if char.isalpha()]
+    ethiopic = sum("\u1200" <= char <= "\u139f" for char in letters)
+    assert len(letters) > 20
+    assert (ethiopic / len(letters) > 0.9) if target in ("am", "ti") else (ethiopic == 0)
+    same_source = [other["text"] for (start, _), other in translations.items()
+                   if start == source and not isinstance(other, Exception)]
+    assert same_source.count(out["text"]) == 1, f"{source}: the same text came back for two languages"
