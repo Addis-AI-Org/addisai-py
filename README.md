@@ -47,10 +47,10 @@ The key is read from `api_key=` or `ADDIS_API_KEY`, never logged, and redacted i
 <!-- languages:start -->
 | Language | Code | Voices (default first) | Streaming and real time | Scribe (speech-to-text) |
 | --- | --- | --- | --- | --- |
-| Amharic | `am` | `am-hamen` and 18 more (`voices.list(language="am")`) | yes | yes, with speakers |
+| Amharic | `am` | `am-hamen` and 68 more (`voices.list(language="am")`) | yes | yes, with speakers |
 | Afaan Oromo | `om` | `om-bikila`, `om-ayyaantuu`, `om-leensaa`, `om-hawi`, `om-diriba`, `om-leta`, `om-ebba`, `om-chala`, `om-obse` | yes | yes, with speakers |
-| Tigrinya | `ti` | `ti-berhane`, `ti-senait`, `ti-haben`, `ti-rahel`, `ti-filimon`, `ti-danait`, `ti-yonas` | yes | yes, with speakers |
-| Swahili | `sw` | `sw-rashid`, `sw-neema`, `sw-hassan`, `sw-bakari`, `sw-amina`, `sw-juma`, `sw-zainab` | yes | yes |
+| Tigrinya | `ti` | `ti-berhane`, `ti-senait`, `ti-haben`, `ti-rahel`, `ti-filimon`, `ti-danait`, `ti-yonas`, `ti-freweyni`, `ti-merhawit`, `ti-saba`, `ti-abraha`, `ti-gebrehiwot`, `ti-hagos`, `ti-luwam`, `ti-tesfay`, `ti-haile`, `ti-mebrahtu`, `ti-goitom`, `ti-yemane`, `ti-teklay`, `ti-mehret` | yes | yes, with speakers |
+| Swahili | `sw` | `sw-rashid`, `sw-neema`, `sw-hassan`, `sw-bakari`, `sw-amina`, `sw-juma`, `sw-zainab`, `sw-zawadi`, `sw-halima`, `sw-asha`, `sw-imani`, `sw-baraka`, `sw-omari`, `sw-salim`, `sw-hamisi` | yes | yes |
 | Hausa | `ha` | `ha-mustapha`, `ha-sani`, `ha-usman`, `ha-musa` | yes | yes, with speakers |
 | Sidama | `sid` | `sid-tigist`, `sid-desta`, `sid-bereket`, `sid-selam`, `sid-alemu` | yes | yes, with speakers |
 | Wolaytta | `wal` | `wal-tona`, `wal-almaz`, `wal-amado`, `wal-gobe`, `wal-hiwot` | yes | yes, with speakers |

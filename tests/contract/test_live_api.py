@@ -1,4 +1,4 @@
-"""Contract tests against the live public API with a real key. They spend a little credit (about 35 short
+"""Contract tests against the live public API with a real key. They spend a little credit (about 57 short
 generations, 16 short transcriptions, 7 HTTP streams, 7 real-time turns and 56 one-sentence translations), so they run only when ``ADDIS_CONTRACT_API_KEY`` is set: by hand, or
 from the manual ``contract`` workflow. Never point them at a load test."""
 import io
