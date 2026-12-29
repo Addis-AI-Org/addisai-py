@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.19.1
 
 - **`VOICES` matches the live catalog again:** 72 voices that the API already serves are now in the offline list.
   Amharic has 69 (50 added), Tigrinya 21 (14 added) and Swahili 15 (8 added). The defaults and the other languages are
