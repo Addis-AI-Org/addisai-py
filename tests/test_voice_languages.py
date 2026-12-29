@@ -26,7 +26,10 @@ def test_catalog_mirror_has_the_launch_voices_and_defaults():
                               "ha": "ha-mustapha", "sid": "sid-tigist", "wal": "wal-tona"}
     assert VOICES["ha"] == ("ha-mustapha", "ha-sani", "ha-usman", "ha-musa")
     assert "ha-hauwa" not in VOICES["ha"]  # retired
-    assert len(VOICES["sid"]) == len(VOICES["wal"]) == 5 and len(VOICES["ti"]) == len(VOICES["sw"]) == 7
+    assert {language: len(voices) for language, voices in VOICES.items()} == {
+        "am": 69, "om": 9, "ti": 21, "sw": 15, "ha": 4, "sid": 5, "wal": 5}
+    assert {"am-eskinder", "am-tilahun"} <= set(VOICES["am"])
+    assert {"ti-saba", "ti-mehret"} <= set(VOICES["ti"]) and {"sw-asha", "sw-hamisi"} <= set(VOICES["sw"])
     for language, voice_id in ALL_VOICES:
         assert voice_id.split("-", 1)[0] == language
     assert len({voice_id for _, voice_id in ALL_VOICES}) == len(ALL_VOICES)

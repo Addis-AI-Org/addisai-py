@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- **`VOICES` matches the live catalog again:** 72 voices that the API already serves are now in the offline list.
+  Amharic has 69 (50 added), Tigrinya 21 (14 added) and Swahili 15 (8 added). The defaults and the other languages are
+  unchanged. `voices.list(language="am")` returns each voice's name and preview.
+- Tigrinya adds `ti-freweyni`, `ti-merhawit`, `ti-saba`, `ti-abraha`, `ti-gebrehiwot`, `ti-hagos`, `ti-luwam`,
+  `ti-tesfay`, `ti-haile`, `ti-mebrahtu`, `ti-goitom`, `ti-yemane`, `ti-teklay`, `ti-mehret`.
+- Swahili adds `sw-zawadi`, `sw-halima`, `sw-asha`, `sw-imani`, `sw-baraka`, `sw-omari`, `sw-salim`, `sw-hamisi`.
+- Amharic adds `am-meskerem`, `am-eden`, `am-bekele`, `am-biruk`, `am-zerihun`, `am-konjit`, `am-yodit`, `am-belay`,
+  `am-kirubel`, `am-tamrat`, `am-tsehay`, `am-liya`, `am-lidya`, `am-yared`, `am-azeb`, `am-bezawit`, `am-hana`,
+  `am-mihret`, `am-seble`, `am-abel`, `am-ashenafi`, `am-eyob`, `am-habtamu`, `am-henok`, `am-hirut`, `am-rediet`,
+  `am-yordanos`, `am-eskinder`, `am-natnael`, `am-zelalem`, `am-aster`, `am-genet`, `am-nardos`, `am-meseret`,
+  `am-ermias`, `am-fasil`, `am-girma`, `am-kidist`, `am-getachew`, `am-mesfin`, `am-tadesse`, `am-kalkidan`,
+  `am-tsion`, `am-dagim`, `am-fitsum`, `am-mikiyas`, `am-mahlet`, `am-abebe`, `am-teshome`, `am-tilahun`.
+- Earlier versions already accept these IDs: the SDK checks only the shape of a voice ID and its language, and the API
+  decides the rest.
+
 ## 0.19.0
 
 - **Translation in all seven languages plus English:** `TranslateLanguage` gains Swahili (`sw`), Hausa (`ha`), Sidama
